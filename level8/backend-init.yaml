@@ -1,0 +1,31 @@
+#cloud-config
+users:
+  - name: ubuntu
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ${ssh_key}
+
+write_files:
+  - path: /opt/knock-knock/server.py
+    content: |
+      from http.server import BaseHTTPRequestHandler, HTTPServer
+
+      class Knock_Knock(BaseHTTPRequestHandler):
+          def do_GET(self):
+              self.send_response(200)
+              self.end_headers()
+              self.wfile.write(b"knock-knock... who are you? ${name}\n")
+
+      HTTPServer(("0.0.0.0", 8080), Knock_Knock).serve_forever()
+
+  - path: /etc/systemd/system/knock-knock.service
+    content: |
+      [Service]
+      ExecStart=/usr/bin/python3 /opt/knock-knock/server.py
+
+      [Install]
+      WantedBy=multi-user.target
+
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now knock-knock.service
